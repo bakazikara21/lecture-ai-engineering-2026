@@ -27,9 +27,50 @@ LLMへの質問："第2回では何を学びますか？"
 [tool return] glossary_make_quiz -> 第99回の用語は用語集にありません。用語がある回: 第1回, 第2回, 第3回, 第4回, 第6回…
 - 結果（raise）：エラー出力UnexpectedToolErrorをだしたのち、範囲外であることをLLMが出力した。
 [tool error]  glossary_make_quiz -> Error executing tool make_quiz
-- 気づき・疑問：INSTRUCTIONでmake_quizを必ず使うように指示しないと使わずにLLMが勝手に回答してしまうことに気づいた。また、raiseで例外エラーをLLMに返しても、ちゃんと日本語の文章で回答を生成してくれるのだと気づいた。
+- 気づき・疑問：INSTRUCTIONSでmake_quizを必ず使うように指示しないと使わずにLLMが勝手に回答してしまうことに気づいた。また、raiseで例外エラーをLLMに返しても、ちゃんと日本語の文章で回答を生成してくれるのだと気づいた。
 
 - 取り組んだレベル：発展
-- やったこと：
+- やったこと：普段使用しているClaude Codeの公式ドキュメントで、MCP サーバーの設定方法を調べた。また、演習で使った app/mcp_servers.json との違いを調べた。
+- 調べた日付：2026/11/29
+- 参照したドキュメント：https://code.claude.com/docs/ja/mcp-quickstart
 - 結果：
-- 気づき・疑問：
+MCPサーバー登録コマンド：claude mcp add ...
+設定を書く場所：
+claude mcp add --scope local としたとき、~/.claude.json
+claude mcp add --scope project としたとき、プロジェクトルートの.mcp.json
+claude mcp add --scope user としたとき、~/.claude.json
+コマンドで起動する書き方：
+claude mcp add playwright -- npx -y @playwright/mcp@latest
+または
+.mcp.json
+```json
+{
+    "mcpServers": {
+        "playwright": {
+            "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    }
+  }
+}
+```
+URLで接続する書き方：
+claude mcp add --transport http claude-code-docs https://code.claude.com/docs/mcp
+または
+.mcp.json
+```json
+{
+  "mcpServers": {
+    "claude-code-docs": {
+      "type": "http",
+      "url": "https://code.claude.com/docs/mcp"
+    }
+  }
+}
+```
+有効になる範囲：
+claude mcp add --scope local としたとき、そのプロジェクトのみ。自分のみ。
+claude mcp add --scope project としたとき、そのプロジェクトのみ。Gitで共有可能。
+claude mcp add --scope user としたとき、すべてのプロジェクト。自分のみ。
+- mcp_servers.json との違い：jsonの書き方としてurlだけでなくtypeという項目も存在する。またclaude mcp addでMCPサーバーを登録することが可能で、スコープが3種類存在する。
+- 気づき・疑問：Claude Codeでも個人が手軽にMCPサーバーを登録することが可能であることに気づいた。さらにscopeごとに分けることができて便利な仕組みになっていることにも気づけた。
