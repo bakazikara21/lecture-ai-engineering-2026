@@ -92,14 +92,18 @@ def make_quiz(lecture: int) -> str:
     「第2回の確認問題を出して」のように、
     復習用の問題を求められたときに使う。
     """
+
     # 1. load_glossary() から lecture が一致する用語を集める
     candidates = [e for e in load_glossary() if e["lecture"] == lecture]
     if not candidates:
+        # TODO(宿題・実装): 引数が範囲外のとき（例：存在しない回）に、分かりやすいメッセージを return で返すようにします
         available = sorted({e["lecture"] for e in load_glossary()})
         return (
             f"第{lecture}回の用語は用語集にありません。"
             f"用語がある回: {', '.join(f'第{n}回' for n in available)}"
         )
+        # TODO(宿題・実装): 例外（raise）にした場合は、[tool error] の行に出ます。比較しましょう。
+        # raise ValueError(f"第{lecture}回の用語は用語集にありません。")
 
     # 2. 1 つ選ぶ（random.choice ）
     entry = random.choice(candidates)

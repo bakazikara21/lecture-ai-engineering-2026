@@ -35,6 +35,7 @@ load_dotenv()
 INSTRUCTIONS = """\
 あなたはAIエンジニアリング講座（AIE2026）の学習支援エージェントです。
 - 用語や講座に固有のことを答える前に、必ず search_glossary で用語集を確認する。
+- 講座の内容のクイズを作成する際に、必ず make_quiz を使用すること。
 - 回の内容を聞かれたら get_lecture_summary を使う。
 - 用語集に見つからないことは、推測で断定せず「用語集にはない」と伝える。
 - 回答の最後に、関係する回（第N回）を示す。
@@ -53,9 +54,11 @@ class ConfigError(Exception):
 def read_config(config_path: Path = MCP_CONFIG) -> dict:
     """設定ファイルを読み、"mcpServers" の中身（サーバー名と設定の対応）を返す。"""
     try:
-        config = json.loads(Path(config_path).read_text(encoding="utf-8"))["mcpServers"]
+        config = json.loads(Path(config_path).read_text(
+            encoding="utf-8"))["mcpServers"]
     except json.JSONDecodeError as e:
-        raise ConfigError(f"{e.lineno} 行目の近くに、JSON の書き方の誤りがあります（{e.msg}）") from e
+        raise ConfigError(
+            f"{e.lineno} 行目の近くに、JSON の書き方の誤りがあります（{e.msg}）") from e
     except KeyError as e:
         raise ConfigError('"mcpServers" がありません') from e
     for name, spec in config.items():
@@ -81,8 +84,10 @@ def load_mcp_servers(config_path: Path = MCP_CONFIG) -> list[MCPToolset]:
         if "url" in spec:
             transport = spec["url"]
         else:
-            transport = StdioTransport(spec["command"], spec.get("args", []), env=spec.get("env"))
-        toolsets.append(MCPToolset(Client(transport, mode="legacy")).prefixed(name))
+            transport = StdioTransport(
+                spec["command"], spec.get("args", []), env=spec.get("env"))
+        toolsets.append(MCPToolset(
+            Client(transport, mode="legacy")).prefixed(name))
     return toolsets
 
 
@@ -134,19 +139,24 @@ def print_trace(result) -> None:
             if isinstance(part, ToolCallPart):
                 print(f"[tool call]   {part.tool_name}({part.args})")
             elif isinstance(part, ToolReturnPart):
-                print(f"[tool return] {part.tool_name} -> {str(part.content)[:120]}…")
+                print(
+                    f"[tool return] {part.tool_name} -> {str(part.content)[:120]}…")
             elif isinstance(part, RetryPromptPart) and part.tool_name:
                 # ツールが失敗したとき、モデルにはこの内容が渡り、モデルは呼び直すかどうかを決める
-                print(f"[tool error]  {part.tool_name} -> {str(part.content)[:120]}")
+                print(
+                    f"[tool error]  {part.tool_name} -> {str(part.content)[:120]}")
     usage = result.usage
-    print(f"[usage] 入力 {usage.input_tokens:,} tokens / 出力 {usage.output_tokens:,} tokens / モデル応答 {usage.requests} 回")
+    print(
+        f"[usage] 入力 {usage.input_tokens:,} tokens / 出力 {usage.output_tokens:,} tokens / モデル応答 {usage.requests} 回")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="MCP サーバーのツールを使う学習支援エージェントに質問する")
+    parser = argparse.ArgumentParser(
+        description="MCP サーバーのツールを使う学習支援エージェントに質問する")
     parser.add_argument("question", nargs="?")
     parser.add_argument("--trace", action="store_true", help="ツール呼び出しを表示する")
-    parser.add_argument("--list-tools", action="store_true", help="モデルに見えるツール一覧を表示して終了する（APIキー不要）")
+    parser.add_argument("--list-tools", action="store_true",
+                        help="モデルに見えるツール一覧を表示して終了する（APIキー不要）")
     args = parser.parse_args()
     if not args.list_tools and not args.question:
         parser.error("質問を指定してください")
@@ -164,7 +174,8 @@ def main() -> None:
             return
         model = build_model()
         print(f"[model] {MODEL}")
-        print(f"[tools] MCP サーバー（{MCP_CONFIG.relative_to(MCP_CONFIG.parent.parent)}）")
+        print(
+            f"[tools] MCP サーバー（{MCP_CONFIG.relative_to(MCP_CONFIG.parent.parent)}）")
         result = target.run_sync(args.question, model=model)
     except ModelHTTPError as e:
         print(api_error_message(e.status_code, str(e.body)[:200]))
