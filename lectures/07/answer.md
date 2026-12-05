@@ -88,7 +88,7 @@
 - 構成：`terraform state list` で確認した。
 
 | 役割 | 対応するリソース |
-|---|---|---|
+|---|---|
 | 画面の配信（CDN） | `aws_cloudfront_*` | 
 | 画面ファイルの保存 | `aws_s3_*` | 
 | 利用者の認証 | `aws_cognito_*` | 
