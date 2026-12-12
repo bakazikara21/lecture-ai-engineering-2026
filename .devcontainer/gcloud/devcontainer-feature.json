@@ -1,0 +1,7 @@
+{
+    "id": "gcloud",
+    "version": "1.0.0",
+    "name": "Google Cloud CLI (local)",
+    "description": "Vertex AI を ADC で呼ぶための gcloud CLI を Google の apt リポジトリから入れる",
+    "options": {}
+}
