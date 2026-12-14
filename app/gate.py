@@ -32,9 +32,31 @@ BASELINE = ROOT / "data" / "eval" / "lec08_baseline.json"
 MLFLOW_DIR = ROOT / ".cache" / "mlflow"
 EXPERIMENT = "lec08-gate"
 
-# 回答の中の出典「第N回・PDF p.N」。N（回）を取り出す
+# 回答の中の出典「第N回・PDF p.N, p.M」。NやM（ページ）を取り出す
+
+    # \s*は空白が0個以上を意味する
+    # ()で囲んだ部分は、あとで取り出すことができる
+    # (\d)は数字1文字。あとで取り出せる数字一文字
+    # (\d+)は数字1文字以上。あとで取り出せる一文字以上の数字
+    # [・･、,]は、全角の中黒「・」、半角の中黒「･」、読点「、」、カンマ「,」のどれか。
+    # ?は、直前の文字列が0個か1個
+    # \.はピリオド。.単体だと別の意味になるので注意。
+    # (?: 中身 )は、中身全体を囲いたいときの書き方。
+    # (?: 中身 )+で、()の中が1回以上
+    # for m in NEW_CITATION.finditer(answer):で、
+    # 各r" "の()の中身をmで取得する
+
 CITATION = re.compile(r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*\d+")
-CHECK_NAMES = {"citation": "出典", "searched": "検索", "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回"}
+# 2つ目のr""部分を (?: ... )+ で囲み、「1個以上繰り返す」にした
+NEW_CITATION = re.compile(
+    r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF"
+    r"((?:\s*[・･、,]?\s*p\.?\s*\d+)+)"   # ← 1つ以上のページ
+)
+# 2段階目：ページ部分の中から「p.数字」の数字だけを探す
+PAGE = re.compile(r"p\.?\s*(\d+)")
+CHECK_NAMES = {"citation": "出典", "searched": "検索",
+               "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回",
+               "included": "出典のページ"}
 
 # 答えを決めるもの（モデル・指示・参照データ・行動・物差し）と、run に記録する項目の対応
 CATEGORIES = {
@@ -157,12 +179,20 @@ def check_answer(answer: str, called: list[str], search_errors: list[str], expec
     retrieved は、検索で取得したページの (回, ページ) の集まり。例: {(2, 51), (2, 52)}
     """
     cited = {int(n) for n in CITATION.findall(answer)}
+    cited_page = set()
+    for m in NEW_CITATION.finditer(answer):
+        lecture = int(m.group(1))   # 1つ目の()を取り出す。"回"の整数を取り出す
+        page_text = m.group(2)      # 2つ目の()の中身を取り出す。これはp.33, p.44 などの文字列
+        for n in PAGE.findall(page_text):
+            cited_page.add((lecture,int(n)))
+
     # TODO(第8回 宿題・実装): 回答に書いたページが retrieved に含まれるかを確かめるルールを足そう
     return {
         "citation": bool(cited),
         "searched": "search_materials" in called,
         "no_search_error": not search_errors,
         "expected_lecture": expect_lecture in cited,
+        "included": cited_page <= retrieved,  # 部分集合ならTrue. .issubset()でも可能
     }
 
 
