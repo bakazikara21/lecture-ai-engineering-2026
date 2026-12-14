@@ -10,8 +10,16 @@
       "tflint": "none",
       "terragrunt": "none"
     },
-    "ghcr.io/devcontainers/features/aws-cli:1": { "version": "latest" }
+    "ghcr.io/devcontainers/features/aws-cli:1": { "version": "latest" },
+    // Vertex AI を ADC で呼ぶための gcloud CLI（中身は .devcontainer/gcloud/install.sh）。
+    // 手で入れるとコンテナの作り直しで消えるので、ビルド時に入れる
+    "./gcloud": {}
   },
+  // ADC のログイン情報（~/.config/gcloud）を名前付きボリュームに置き、コンテナを作り直しても残す。
+  // ${devcontainerId} は rebuild しても変わらず、別のプロジェクトのコンテナとは名前が衝突しない
+  "mounts": [
+    "source=gcloud-config-${devcontainerId},target=/home/vscode/.config/gcloud,type=volume"
+  ],
   "containerEnv": {
     "PYDANTIC_AI_NO_BANNER": "1",
     "UV_LINK_MODE": "copy",
