@@ -1,6 +1,13 @@
 # 第8回 宿題（発展）：PR を出すたびに、品質ゲートを自動で走らせる
-# このファイルの中身を、自分の fork に .github/workflows/gate.yml として作ります。
-# 手順は lectures/08/problem.md の「発展の進め方」にあります。
+# 雛形は lectures/08/gate.yml。このリポジトリのモデル呼び出しは API キーではなく
+# Vertex AI（ADC 認証）なので、雛形の GEMINI_API_KEY の代わりに Workload Identity Federation で
+# Google Cloud にログインしてから段階1を走らせる。長期の鍵（API キーやサービスアカウントの JSON キー）を
+# GitHub に置かずに済むため、この方式を選んだ。
+# 必要な設定は、すべて Settings → Secrets and variables → Actions → Variables に登録する（秘密情報ではないため）:
+#   GOOGLE_CLOUD_PROJECT  : プロジェクト ID（.env と同じ）
+#   GOOGLE_CLOUD_LOCATION : リージョン（.env と同じ）
+#   GCP_WIF_PROVIDER      : projects/<プロジェクト番号>/locations/global/workloadIdentityPools/<プール>/providers/<プロバイダ>
+#   GCP_SERVICE_ACCOUNT   : なりすますサービスアカウントのメールアドレス
 name: 品質ゲート
 
 on:
@@ -9,14 +16,19 @@ on:
 
 permissions:
   contents: read
+  # GitHub の OIDC トークンを発行させるために必要。これを Google Cloud が短命の認証情報と交換する
+  id-token: write
 
 jobs:
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Actions の secret に登録した API キー。登録していなければ空になり、段階1は走らせない
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # app/config.py の get_vertex_config() が読む接続先。未登録なら空になり、段階1は走らせない
+      GOOGLE_CLOUD_PROJECT: ${{ vars.GOOGLE_CLOUD_PROJECT }}
+      GOOGLE_CLOUD_LOCATION: ${{ vars.GOOGLE_CLOUD_LOCATION }}
+      GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
       PYDANTIC_AI_NO_BANNER: "1"
     steps:
       - uses: actions/checkout@v6
@@ -26,13 +38,22 @@ jobs:
           pipx install uv
           uv sync --frozen
 
-      - name: 段階0（テスト。API キーは使わない）
+      - name: 段階0（テスト。Google Cloud の認証は使わない）
         run: uv run python -m app.gate --stage 0 --no-record
 
-      - name: 段階1（退行ケース。API キーを使う）
-        if: env.GEMINI_API_KEY != ''
+      # 認証情報のファイルを書き出し、GOOGLE_APPLICATION_CREDENTIALS を設定する。
+      # これで ADC が使えるようになり、pydantic-ai と google-genai がコードを変えずに Vertex AI へつながる
+      - name: Google Cloud にログインする（Workload Identity Federation）
+        if: env.GCP_WIF_PROVIDER != '' && env.GCP_SERVICE_ACCOUNT != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_SERVICE_ACCOUNT }}
+
+      - name: 段階1（退行ケース。Vertex AI を使う）
+        if: env.GCP_WIF_PROVIDER != '' && env.GCP_SERVICE_ACCOUNT != ''
         run: uv run python -m app.gate --no-record
 
-      - name: API キーが未登録のときの知らせ
-        if: env.GEMINI_API_KEY == ''
-        run: echo "::warning::GEMINI_API_KEY が Actions の secret に登録されていないので、段階1は走らせていません"
+      - name: 認証の設定が未登録のときの知らせ
+        if: env.GCP_WIF_PROVIDER == '' || env.GCP_SERVICE_ACCOUNT == ''
+        run: echo "::warning::GCP_WIF_PROVIDER / GCP_SERVICE_ACCOUNT が Actions の Variables に登録されていないので、段階1は走らせていません"
