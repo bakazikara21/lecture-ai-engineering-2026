@@ -18,5 +18,14 @@
         // 行末スペースの自動削除を無効化
         // (Markdownでは行末の半角スペース2つが「改行」の意味を持つため消されると困る)
         "files.trimTrailingWhitespace": false
+    },
+    // Python も保存時の自動整形(autopep8)を止める。
+    // 講座から配布されたコードの行が折り返され、差分が整形の変更だけで埋まってしまうため
+    "[python]": {
+        "editor.formatOnSave": false,
+        "editor.codeActionsOnSave": {
+            "source.organizeImports": "never",
+            "source.fixAll": "never"
+        }
     }
 }
