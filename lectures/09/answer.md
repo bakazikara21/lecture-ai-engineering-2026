@@ -4,8 +4,8 @@
 
 ## 使った環境
 
-- 使った環境：open-quri（手元のパソコン / Codespaces） / Quri（quri.omnicamp.us）
-- 使ったモデル（open-quri のとき。トレースの `[versions]` の `model=`）：
+- 使った環境：open-quri（手元のパソコン）
+- 使ったモデル（open-quri のとき。トレースの `[versions]` の `model=`）：gemini-3.5-flash-lite
 
 ## 質問と判定
 
@@ -13,22 +13,25 @@
 
 | # | 質問 | 判定（○・△・×） | 一言メモ |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | この講座では何が学べますか？ | ○ | 講座共通の資料を検索できていた |
+| 2 | 第8回の宿題の締切はいつまで？ | ○ | 答えが記述されている資料を検索できていた |
+| 3 | 第2回と第4回の演習の違いは？ | × | 第8(2*4)回の資料や第6(2+4)回の資料を検索しており、第2回の資料が検索できていなかった。 |
 
-- 原因がありそうなところ（一言）：
-- 失敗の分類と件数：
+- 原因がありそうなところ（一言）：数字が2つ以上出現すると足し算や掛け算したものを検索してしまう。
+- 失敗の分類と件数：必要なチャンクが返らない：1
 
 ## 変更と前後の比較
 
 <!-- 実装・発展で書きます。基礎でも、演習の STEP 3 を行ったときは書いてかまいません。 -->
 
-- 変えた 1 か所：
-- 比べた質問：
-- 変更前の回答（要点）とトレースの `prompt=`：
-- 変更後の回答（要点）とトレースの `prompt=`：
-- 違い（変わらなかった場合も、そのまま書く）：
+- 変えた 1 か所：packages/chat-core/src/quri_chat_core/infrastructure/pydantic_ai_engine.pyの_ANSWER_RULESに以下の文章を加えた。
+```text
+Even when the materials support most of the answer, label any step, command, or recommendation that does not appear in the retrieved materials as a general-knowledge supplement.
+```
+- 比べた質問："第2回と第4回の演習の違いは？"
+- 変更前の回答（要点）とトレースの `prompt=`：e8bc154203bc
+- 変更後の回答（要点）とトレースの `prompt=`：657aa0594389
+- 違い（変わらなかった場合も、そのまま書く）：tool callを2回するようになった。引用元が第4回の資料1つから、第8回の資料2つに変わった。回答を2度繰り返すようになった。もし〜だったらお知らせくださいという確認の文言が追加された。
 
 ## 宿題
 
