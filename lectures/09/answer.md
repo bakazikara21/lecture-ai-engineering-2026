@@ -78,7 +78,9 @@ Even when the materials support most of the answer, label any step, command, or 
 - 仮説（実装・発展）：まず第8回の講義資料では、第3・4・7回というwordが含まれるため、指定していない第8回がkeyword_search()で一致してしまう。また、講義資料を跨いで同じ単語が使われがちなので、関係のない回がkeyword_search()で一致してしまうことも生じている。以上のことから、"指定した回の資料が返らない"という問題は、検索の工程におけるkeyword_search()だけで検索していることが失敗の原因だと考える。
 - 変更点：packages/chat-core/src/quri_chat_core/infrastructure/pydantic_ai_engine.pyの_ANSWER_RULESにおいて、keyword_search()とvector_search()をどちらも必ず使うように指示文を変更した。
 - 結果：判定が△・×だった質問をもう一度質問して結果がどう変化するか観察すると、明確に結果が良くなった質問もあれば、ほとんど影響がなかった質問もあった。全体に共通して、各質問でツールコールが4,5回に増加したことが言える。
+
 | # | 実装で行った質問 | 判定の変化（○・△・×） | 結果 |
+|---|---|---|---|
 | 3 | 第2回と第4回の演習の違いは？ | × -> △ | vector_search()を使ったが、第2回の資料は探せなかった。 |
 | 9 | 最終課題の締め切りはいつ？ | △ -> △ | vector_search()を使ったが、AIE2026_最終課題の資料を取得できなかった |
 | 10 | 最終課題は最低限何をすればいい？ | × -> ○ | AIE2026_最終課題_全体概要をvector_search()で検索し、しっかりと説明できた |
